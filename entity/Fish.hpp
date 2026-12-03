@@ -3,6 +3,7 @@
 #include "threepp/geometries/SphereGeometry.hpp"
 #include "threepp/materials/MeshBasicMaterial.hpp"
 #include "threepp/objects/Mesh.hpp"
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -25,6 +26,12 @@ private:
   double xLocation;
   double yLocation;
   double zLocation;
+  double maxX = std::numeric_limits<double>::infinity();
+  double maxY = std::numeric_limits<double>::infinity();
+  double maxZ = std::numeric_limits<double>::infinity();
+  double minX = -std::numeric_limits<double>::infinity();
+  double minY = -std::numeric_limits<double>::infinity();
+  double minZ = -std::numeric_limits<double>::infinity();
   RandomGenerator randomizer;
   std::jthread movementThread;
   std::function<void()> behaviour;
@@ -48,12 +55,44 @@ private:
     double xDirectionLength = randomizer.getRandomDouble(-100, 100);
     double yDirectionLength = randomizer.getRandomDouble(-100, 100);
     double zDirectionLength = randomizer.getRandomDouble(-100, 100);
-    if ((yLocation + (yDirectionLength / 100.0)) > 0) {
-      yDirectionLength = -yDirectionLength;
+    mesh->geometry()->computeBoundingSphere();
+
+    double radius = 0.0;
+
+    if (mesh->geometry()->boundingSphere.has_value()) {
+      radius = static_cast<double>(mesh->geometry()->boundingSphere->radius);
     }
-    this->xLocation += (xDirectionLength / 2000.0);
-    this->yLocation += (yDirectionLength / 2000.0);
-    this->zLocation += (zDirectionLength / 2000.0);
+    double xMovement = xDirectionLength / 200.0;
+    double newXLocation = xLocation + xMovement;
+
+    double yMovement = yDirectionLength / 200.0;
+    double newYLocation = yLocation + yMovement;
+
+    double zMovement = zDirectionLength / 200.0;
+    double newZLocation = zLocation + zMovement;
+
+    if (newXLocation - radius <= minX) {
+      newXLocation = minX + radius;
+    }
+    if (newXLocation + radius >= maxX) {
+      newXLocation = maxX - radius;
+    }
+    if (newYLocation - radius <= minY) {
+      newYLocation = minY + radius;
+    }
+    if (newYLocation + radius > maxY) {
+      newYLocation = maxY - radius;
+    }
+    if (newZLocation - radius <= minZ) {
+      newZLocation = minZ + radius;
+    }
+    if (newZLocation + radius > maxZ) {
+      newZLocation = maxZ - radius;
+    }
+
+    this->yLocation = newYLocation;
+    this->xLocation = newXLocation;
+    this->zLocation = newZLocation;
     updateMesh();
   }
 
@@ -135,9 +174,20 @@ public:
       zDirectionLength = -zDirectionLength;
     }
 
-    // Same constraint as your randomMove: don't let y go above 0
-    if ((yLocation + (yDirectionLength / 100.0)) > 0) {
-      yDirectionLength = -yDirectionLength;
+    mesh->geometry()->computeBoundingSphere();
+
+    if (!mesh->geometry()->boundingSphere.has_value()) {
+      // fallback. Less accurate
+      if ((yLocation + (yDirectionLength / 100.0)) >= 0) {
+        yDirectionLength = -yDirectionLength;
+      }
+    } else {
+      // Don't let y + radius size go above 0
+      double radius =
+          static_cast<double>(mesh->geometry()->boundingSphere->radius);
+      if ((yLocation + radius + (yDirectionLength / 100.0)) >= 0) {
+        yDirectionLength = -yDirectionLength;
+      }
     }
 
     this->xLocation += (xDirectionLength / 2000.0);
@@ -163,5 +213,29 @@ public:
     this->xLocation = x;
     this->yLocation = y;
     this->zLocation = z;
+  }
+
+  /**
+   * Sets the bounds for the fish's movement. The fish will not move outside of
+   * these bounds
+   */
+  void setBounds(const float minX, const float maxX, const float minY,
+                 const float maxY, const float minZ, const float maxZ) {
+    this->minX = minX;
+    this->maxX = maxX;
+    this->minY = minY;
+    this->maxY = maxY;
+    this->minZ = minZ;
+    this->maxZ = maxZ;
+  }
+
+  /**
+   * Sets the fish's location to a random location within the bounds.
+   */
+  void setRandomLocationWithinBounds() {
+    this->xLocation = randomizer.getRandomDouble(minX, maxX);
+    this->yLocation = randomizer.getRandomDouble(minY, maxY);
+    this->zLocation = randomizer.getRandomDouble(minZ, maxZ);
+    updateMesh();
   }
 };
