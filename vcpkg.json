@@ -2,7 +2,9 @@
   "name": "cyberphysical-semester-proj",
   "version": "1.0",
   "dependencies": [
+    "boost-asio",
     "physx",
-    "v-hacd"
+    "v-hacd",
+    "opencv4"
   ]
 }
