@@ -1,11 +1,13 @@
 #include "../utility/RandomGenerator.hpp"
+#include "threepp/cameras/PerspectiveCamera.hpp"
 #include "threepp/core/Object3D.hpp"
-#include "threepp/math/MathUtils.hpp"
+#include "threepp/helpers/CameraSensor.hpp"
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <stdint.h>
 #include <stop_token>
@@ -25,6 +27,7 @@ private:
   double yDirection;
   double zDirection;
   RandomGenerator randomizer;
+  std::shared_ptr<threepp::PerspectiveCamera> perspective;
   std::jthread movementThread;
 
   void run(std::stop_token stop_token) {
@@ -61,6 +64,17 @@ private:
       double angle = atan2(xDirection, zDirection);
       this->model->rotation.y = angle + 90.0;
     }
+
+    updateCameraOrientation();
+  }
+
+  void updateCameraOrientation() {
+    if (!perspective)
+      return;
+    perspective->position.set(xPos, yPos, zPos);
+    perspective->lookAt(threepp::Vector3(float(xPos + xDirection),
+                                         float(yPos + yDirection),
+                                         float(zPos + zDirection)));
   }
 
 public:
@@ -133,4 +147,7 @@ public:
   void setXPos(double x) { this->xPos = x; }
   void setModel(std::shared_ptr<threepp::Object3D> obj) { this->model = obj; }
   std::shared_ptr<threepp::Object3D> getModel() { return this->model; }
+  void addCameraSensor(std::shared_ptr<threepp::PerspectiveCamera> camera) {
+    this->perspective = camera;
+  }
 };
