@@ -301,6 +301,12 @@ int main() {
   int streamWidth = 640;
   Clock clock;
 
+  canvas.onKeyPressed([&](KeyEvent event) {
+    if (event.key == Key::ESCAPE) {
+      canvas.close();
+    }
+  });
+
   // Main loop
   canvas.animate([&] {
     const auto dt = clock.getDelta();
