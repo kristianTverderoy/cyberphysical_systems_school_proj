@@ -40,8 +40,10 @@ private:
   }
   void run(std::stop_token token) {
     while (!token.stop_requested()) {
-      std::unique_lock<std::mutex> lock(positionMutex);
-      this->behaviour();
+      {
+        std::unique_lock<std::mutex> lock(positionMutex);
+        this->behaviour();
+      }
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
   }
@@ -238,4 +240,9 @@ public:
     this->zLocation = randomizer.getRandomDouble(minZ, maxZ);
     updateMesh();
   }
+
+  /**
+   * Stops the thread, and cleans up related things.
+   */
+  void gotEaten() { movementThread.request_stop(); }
 };
