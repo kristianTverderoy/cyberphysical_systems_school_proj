@@ -234,6 +234,19 @@ int main() {
     ImGui::End();
   });
 
+  /**
+   * Defines what incomming commands should do.
+   */
+  auto handleIncommingCommand = [&](const std::string &command) {
+    if (command == "RESET") {
+      seagull.setHungerLevel(100.f);
+      seagull.setBehaviour(Seagull::Behaviour::ReturnToDefault);
+    }
+    if (command == "HUNT") {
+      seagull.setBehaviour(Seagull::Behaviour::DiveForFishIfHungry, true);
+    }
+  };
+
   std::vector<std::shared_ptr<Fish>> fishList;
   for (int i = 0; i < 20; i++) {
     auto fish = std::make_shared<Fish>();
@@ -280,7 +293,6 @@ int main() {
   camera->layers.enableAll();
 
   AnimationMixer mixer(*seagullModel);
-  std::cout << "Animations found: " << result->animations.size() << "\n";
   if (!result->animations.empty()) {
     mixer.clipAction(result->animations[0])->play();
   } else {
@@ -309,6 +321,10 @@ int main() {
 
   // Main loop
   canvas.animate([&] {
+    std::string serverCommand;
+    while (streamer.pollCommand(serverCommand)) {
+      handleIncommingCommand(serverCommand);
+    }
     const auto dt = clock.getDelta();
     mixer.update(dt);
     seagullModel->position.set(seagull.getXPos(), seagull.getYPos(),
@@ -367,10 +383,6 @@ int main() {
             }
 
             seagull.setFishTarget(target.found, target.x, target.y);
-            // std::cout << "Target found: " << target.found
-            //           << " Target x: " << target.x << " Target y: " <<
-            //           target.y
-            //           << "\n";
           }
           for (auto &fish : fishList) {
             if (std::abs(seagull.getXPos() - fish->getX()) < 3.f &&
