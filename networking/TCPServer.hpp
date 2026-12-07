@@ -1,4 +1,5 @@
 
+#include "CommandQueue.hpp"
 #include "Session.hpp"
 #include <boost/asio.hpp>
 #include <boost/asio/io_context.hpp>
@@ -13,6 +14,7 @@ private:
   std::mutex mutex;
   boost::asio::io_context ioContext;
   boost::asio::ip::tcp::acceptor acceptor;
+  CommandQueue commands;
   std::vector<std::unique_ptr<Session>> sessions;
   std::jthread thread;
 
@@ -37,6 +39,8 @@ public:
 
     acceptor.close(ec);
   }
+
+  bool pollCommand(std::string &out) { return commands.pop(out); }
 
   /**
    * Sends data to all connected clients.
@@ -65,7 +69,9 @@ private:
         break;
       }
       std::lock_guard lock(mutex);
-      sessions.push_back(std::make_unique<Session>(std::move(socket)));
+      sessions.push_back(std::make_unique<Session>(
+          std::move(socket),
+          [this](std::string command) { commands.push(std::move(command)); }));
     }
   }
 };
