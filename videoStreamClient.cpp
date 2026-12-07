@@ -6,11 +6,12 @@
 using boost::asio::ip::tcp;
 
 int main() {
-  boost::asio::io_context ctx;
-  tcp::socket socket(ctx);
-  boost::asio::connect(socket, tcp::resolver(ctx).resolve("127.0.0.1", "5000"));
-
   try {
+    boost::asio::io_context ctx;
+    tcp::socket socket(ctx);
+    boost::asio::connect(socket,
+                         tcp::resolver(ctx).resolve("127.0.0.1", "5000"));
+
     for (;;) {
       std::array<std::uint8_t, 4> header;
       boost::asio::read(
