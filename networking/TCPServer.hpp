@@ -2,6 +2,7 @@
 #include "Session.hpp"
 #include <boost/asio.hpp>
 #include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/address_v4.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/system/detail/error_code.hpp>
 #include <mutex>
@@ -21,7 +22,21 @@ public:
                                 boost::asio::ip::tcp::v4(), port)),
         thread([this] { acceptClients(); }) {}
 
-  ~TCPServer() { acceptor.close(); }
+  ~TCPServer() {
+    thread.request_stop();
+
+    // server is locked in blocking state when accepting, so we need to wake it
+    // with a "fake" connection before we can destroy it.
+    boost::system::error_code ec;
+    boost::asio::io_context wakeUpContext;
+    boost::asio::ip::tcp::socket wake(wakeUpContext);
+    wake.connect(
+        boost::asio::ip::tcp::endpoint(boost::asio::ip::address_v4::loopback(),
+                                       acceptor.local_endpoint().port()),
+        ec);
+
+    acceptor.close(ec);
+  }
 
   /**
    * Sends data to all connected clients.
