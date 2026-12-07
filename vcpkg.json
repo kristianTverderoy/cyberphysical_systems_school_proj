@@ -3,8 +3,9 @@
   "version": "1.0",
   "dependencies": [
     "boost-asio",
+    "opencv4",
     "physx",
     "v-hacd",
-    "opencv4"
+    { "name": "imgui", "features": ["glfw-binding", "opengl3-binding"]}
   ]
 }
