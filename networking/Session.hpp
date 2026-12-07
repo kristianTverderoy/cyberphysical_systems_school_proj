@@ -23,19 +23,29 @@ private:
   std::condition_variable_any cv;
   Frame latestFrame;
   std::atomic<bool> isAlive{true};
-  std::jthread thread;
+  std::function<void(std::string)> onCommand;
+  std::jthread writeThread;
+  std::jthread readThread;
 
 public:
-  Session(boost::asio::ip::tcp::socket socket)
-      : socket(std::move(socket)),
-        thread([this](std::stop_token token) { run(token); }) {}
+  Session(boost::asio::ip::tcp::socket socket,
+          std::function<void(std::string)> onCommand)
+      : socket(std::move(socket)), onCommand(std::move(onCommand)),
+        writeThread([this](std::stop_token token) { run(token); }),
+        readThread([this](std::stop_token token) { readLoop(token); }) {}
 
   bool sessionAlive() const { return this->isAlive; }
 
   ~Session() {
-    thread.request_stop(); // wakes the thread if it is waiting for a frame
+    writeThread.request_stop();
+    readThread.request_stop();
+
+    cv.notify_all();
+
     boost::system::error_code ec;
-    socket.close(ec); // wakes the thread if it is stuck in a write
+
+    socket.shutdown(tcp::socket::shutdown_both, ec);
+    socket.close(ec);
   }
 
   /**
@@ -76,6 +86,28 @@ private:
       boost::asio::write(socket, buffers, ec); // blocking
       if (ec)
         break; // client left
+    }
+    isAlive = false;
+  }
+
+  void readLoop(std::stop_token token) {
+    boost::asio::streambuf buffer(1024);
+    boost::system::error_code ec;
+
+    while (!token.stop_requested()) {
+      boost::asio::read_until(socket, buffer, '\n', ec);
+      if (ec)
+        break;
+
+      std::istream stream(&buffer);
+      std::string command;
+      std::getline(stream, command);
+      if (!command.empty() && command.back() == '\r') {
+        command.pop_back();
+      }
+      if (!command.empty()) {
+        onCommand(std::move(command));
+      }
     }
     isAlive = false;
   }
