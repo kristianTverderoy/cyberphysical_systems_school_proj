@@ -12,7 +12,6 @@ FetchContent_Declare(
         GIT_SHALLOW TRUE        # fetch only the tip to keep the download small
 )
 FetchContent_MakeAvailable(threepp)
-find_package(unofficial-omniverse-physx-sdk CONFIG REQUIRED)
 find_package(boost_asio CONFIG REQUIRED)
 find_package(OpenCV REQUIRED)
 find_package(imgui CONFIG REQUIRED)
@@ -31,7 +30,7 @@ if(MINGW)
   target_link_options(window PRIVATE -static -static-libgcc -static-libstdc++)
 endif()
 target_sources(window PRIVATE window.cpp)
-target_link_libraries(window PRIVATE threepp::threepp unofficial::omniverse-physx-sdk::sdk Boost::asio ${OpenCV_LIBS} imgui::imgui)
+target_link_libraries(window PRIVATE threepp::threepp Boost::asio ${OpenCV_LIBS} imgui::imgui)
 
 target_sources(videoClient PRIVATE videoStreamClient.cpp)
 target_link_libraries(videoClient PRIVATE Boost::asio ${OpenCV_LIBS})
