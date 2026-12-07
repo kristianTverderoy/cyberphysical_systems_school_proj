@@ -2,7 +2,10 @@
   "name": "cyberphysical-semester-proj",
   "version": "1.0",
   "dependencies": [
+    "boost-asio",
+    "opencv4",
     "physx",
-    "v-hacd"
+    "v-hacd",
+    { "name": "imgui", "features": ["glfw-binding", "opengl3-binding"]}
   ]
 }
